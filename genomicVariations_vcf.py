@@ -300,22 +300,24 @@ def generate(dict_properties, args):
             seqMT='ga4gh:SQ.k3grVkjY-hoWcCUojHw6VU6GE3MZ8Sct'
         vcf = VCF(vcf_filename, strict_gt=True)
         formatted=False
+        annotation_field=None
         for rec in vcf.header_iter():
             d = rec.info()
             try:
-                if d['ID'] == 'CSQ' and template == None:
+                if d['ID'] in ('CSQ', 'ANN') and template == None and annotation_field != 'CSQ':
                     format_annotation = d['Description']
                     format_list=format_annotation.split('|')
                     formatted=True
+                    annotation_field=d['ID']
                     w=0
                     for entry in format_list:
                         if 'uploaded_allele' in entry.lower():
                             varianttype_num=w
-                        elif entry.lower() == 'symbol':
+                        elif entry.strip().lower() in ('symbol', 'gene_name'):
                             gene_num=w
-                        elif 'hgvsp' in entry.lower():
+                        elif 'hgvsp' in entry.lower() or 'hgvs.p' in entry.lower():
                             protein_num=w
-                        elif 'consequence' in entry.lower():
+                        elif 'consequence' in entry.lower() or entry.strip().lower() == 'annotation':
                             moleculareffect_num=w
                         w+=1
             except Exception:
@@ -392,7 +394,7 @@ def generate(dict_properties, args):
                     else:
                         molecular_attributes = None
                 elif formatted == True:
-                    annotation_list=v.INFO.get('CSQ')
+                    annotation_list=v.INFO.get(annotation_field)
                     if annotation_list != None:
                         annotation_list=annotation_list.split('|')
                         try:
@@ -418,7 +420,7 @@ def generate(dict_properties, args):
                         else:
                             molecular_attributes = None
                     else:
-                        formatted=False
+                        varianttype=None
                 else:
                     try:
                         varianttype=v.INFO.get('VT')
